@@ -1,29 +1,5 @@
-<a name="top"></a>
-# Table of Contents
-
-* [Quick Reference](#quick-reference)
-    * [Where to get help](#quick-reference)
-* [Supported tags and respective Dockerfile links](#supported-tags)
-* [Supported Architectures](#supported-architectures)
-* [What is Open Integration Engine](#what-is-oie)
-* [How to use this image](#how-to-use)
-    * [Start an Engine instance](#start-engine)
-    * [Using `docker stack deploy` or `docker compose`](#using-docker-compose)
-    * [Environment Variables](#environment-variables)
-        * [Common mirth.properties options](#common-mirth-properties-options)
-        * [Other mirth.properties options](#other-mirth-properties-options)
-    * [Using Docker Secrets](#using-docker-secrets)
-    * [Trusting additional CA certificates](#custom-ca-certificates)
-    * [Running with fewer privileges](#security)
-    * [Using Volumes](#using-volumes)
-        * [The appdata folder](#the-appdata-folder)
-        * [Additional extensions](#additional-extensions)
-* [License](#license)
-
-------------
-
 <a name="quick-reference"></a>
-# Quick Reference [↑](#top)
+# Quick Reference
 
 #### Where to get help:
 
@@ -44,7 +20,7 @@ Please do your best to include the following information in your issue:
 ------------
 
 <a name="what-is-oie"></a>
-# What is Open Integration Engine [↑](#top)
+# What is Open Integration Engine
 
 An open-source message integration engine focused on healthcare. For more information please visit [openintegrationengine.org](https://openintegrationengine.org).
 
@@ -57,36 +33,43 @@ for building, deploying, and managing interfaces, along with powerful features f
 ------------
 
 <a name="supported-tags"></a>
-# Supported Images [↑](#top)
+# Supported tags
 
-All Open Integration Engine releases are packaged into the four following images:
+Every image is built for `linux/amd64` and `linux/arm64` with Java 21.
 
-- `latest`, `latest-alpine`, `latest-alpine-jre`
-    - `4.5.2-tp.1-alpine`, `4.5.2-tp.1-alpine-jre`
-- `latest-alpine-jdk`
-    - `4.5.2-tp.1-alpine-jdk`
-- `latest-ubuntu`, `latest-ubuntu-jre`
-    - `4.5.2-tp.1-ubuntu`, `4.5.2-tp.1-ubuntu-jre`
-- `latest-ubuntu-jdk`
-    - `4.5.2-tp.1-ubuntu-jdk`
+| Variant | Base image | Tags, e.g. for 4.6.0 |
+|---|---|---|
+| JRE on Ubuntu 24.04 (default) | `eclipse-temurin:21-jre-noble` | `latest`, `4.6`, `4.6.0`, `4.6.0-jre21-noble`, `4.6.0-r1` |
+| JDK on Ubuntu 24.04 | `eclipse-temurin:21-jdk-noble` | `latest-jdk`, `4.6-jdk`, `4.6.0-jdk`, `4.6.0-jdk21-noble`, `4.6.0-jdk-r1` |
+| JRE on Alpine | `eclipse-temurin:21-jre-alpine` | `latest-alpine`, `4.6-alpine`, `4.6.0-alpine`, `4.6.0-jre21-alpine`, `4.6.0-alpine-r1` |
 
-------------
+Use the default unless you need JDK tools such as `jcmd` for troubleshooting, or a smaller Alpine image.
 
-<a name="supported-architectures"></a>
-# Supported Architectures [↑](#top)
+**Which tags move:**
+- `4.6.0-r1` (and `4.6.0-jre21-noble-r1`, ...) is one image revision and never changes. **Pin this, or the image digest, in production.**
+- `4.6.0` points to the newest promoted revision of 4.6.0. New revisions are built when the base image, Java or this repository changes, and are promoted after a test period.
+- `4.6` points to the newest promoted patch of 4.6; `latest` to the newest promoted stable version. There is no `4` tag.
+- `4.7.0-rc1` and `rc`, `rc-jdk`, `rc-alpine` are upstream release candidates, for testing only. They move as soon as they're published.
 
-Docker images for OIE 4.5.2 and later versions support both `linux/amd64` and `linux/arm64` architectures. As an example, to pull the latest `linux/arm64` image, use the command
-```
-docker pull --platform linux/arm64 openintegrationengine/engine:latest
-```
+`-rN` is an image revision; `-rcN` is an upstream release candidate. `4.7.0-rc1-r2` is the second image revision of 4.7.0-rc1.
+
+The older tag names `-ubuntu`, `-ubuntu-jre`, `-ubuntu-jdk` and `-alpine-jre` (e.g. `latest-ubuntu`, `4.6.0-alpine-jre`) still move with their equivalents above. `latest-alpine-jdk` is no
+longer updated, and the 4.5.2 tags are not rebuilt. How images are published and promoted is described in [docs/RELEASING.md](docs/RELEASING.md).
+
+#### Upgrading from the 4.5.2 images
+- Java 21 instead of Java 17.
+- `latest` is now the Ubuntu JRE image; it used to be Alpine. Use `latest-alpine` to stay on Alpine.
+- Engine runs as `engine`, uid 1000, so existing appdata volumes keep working. Only `appdata`, `conf`, `custom-extensions`, `extensions`, `logs` and `server-launcher-lib` under `/opt/engine` are
+  writable.
+- The JVM options secret is `oieserver_vmoptions`; `mcserver_vmoptions` still works.
 
 ------------
 
 <a name="how-to-use"></a>
-# How to use this image [↑](#top)
+# How to use this image
 
 <a name="start-engine"></a>
-## Start an OpenIntegrationEngine instance [↑](#top)
+## Start an OpenIntegrationEngine instance
 
 Quickly start OpenIntegration using embedded Derby database and all configuration defaults. At a minimum you will likely want to use the `-p` option to expose the 8443 port so that you can log in with
 the Administrator GUI or CLI:
@@ -104,7 +87,7 @@ docker run --name myengine -d -p 8443:8443 openintegrationengine/engine
 To run a different base image, specify a tag at the end:
 
 ```bash
-docker run --name myengine -d -p 8443:8443 openintegrationengine/engine:latest-alpine-jdk
+docker run --name myengine -d -p 8443:8443 openintegrationengine/engine:latest-alpine
 ```
 
 To run using a specific architecture, specify it using the `--platform` argument:
@@ -118,7 +101,7 @@ Look at the [Environment Variables](#environment-variables) section for more ava
 ------------
 
 <a name="using-docker-compose"></a>
-## Using [`docker stack deploy`](https://docs.docker.com/engine/reference/commandline/stack_deploy/) or [`docker compose`](https://github.com/docker/compose) [↑](#top)
+## Using [`docker stack deploy`](https://docs.docker.com/engine/reference/commandline/stack_deploy/) or [`docker compose`](https://github.com/docker/compose)
 
 With `docker stack` or `docker compose` you can easily set up and launch multiple related containers. For example, you might want to launch both Engine *and* a PostgreSQL database to run alongside it.
 
@@ -162,7 +145,7 @@ services:
 ------------
 
 <a name="environment-variables"></a>
-## Environment Variables [↑](#top)
+## Environment Variables
 
 You can use environment variables to configure the [mirth.properties](https://github.com/openintegrationengine/engine/blob/development/server/conf/mirth.properties) file or to add custom JVM options.
 
@@ -195,7 +178,7 @@ docker run --env-file=myenvfile.txt -p 8443:8443 openintegrationengine/engine
 ------------
 
 <a name="common-mirth-properties-options"></a>
-### Common mirth.properties options [↑](#top)
+### Common mirth.properties options
 
 <a name="env-database"></a>
 #### `DATABASE`
@@ -303,7 +286,7 @@ Set the `server.id` to a specific value. Use this to preserve or set the server 
 ------------
 
 <a name="other-mirth-properties-options"></a>
-### Other mirth.properties options [↑](#top)
+### Other mirth.properties options
 
 Other options in the mirth.properties file can also be changed. Any environment variable starting with the `_MP_` prefix will set the corresponding value in mirth.properties. Replace `.` with a single
 underscore `_` and `-` with two underscores `__`.
@@ -328,7 +311,7 @@ Examples:
 ------------
 
 <a name="using-docker-secrets"></a>
-## Using Docker Secrets [↑](#top)
+## Using Docker Secrets
 
 For sensitive information such as the database/keystore credentials, instead of supplying them as environment variables you can use a [Docker Secret](https://docs.docker.com/engine/swarm/secrets/).
 There are two secret names this image supports:
@@ -378,7 +361,7 @@ Inside the configuration for the Engine container there is also a **secrets** se
 ------------
 
 <a name="custom-ca-certificates"></a>
-## Trusting additional CA certificates [↑](#top)
+## Trusting additional CA certificates
 
 To make Engine trust extra CA certificates, for example for a database or HTTPS endpoint with an internal CA, mount a directory of PEM certificates at `/certificates` and set
 `USE_SYSTEM_CA_CERTS=1`. This uses the [Eclipse Temurin](https://hub.docker.com/_/eclipse-temurin) base image's support for custom certificates; because Engine doesn't run as root, the certificates
@@ -391,7 +374,7 @@ docker run -e USE_SYSTEM_CA_CERTS=1 -v /local/path/to/certificates:/certificates
 ------------
 
 <a name="security"></a>
-## Running with fewer privileges [↑](#top)
+## Running with fewer privileges
 
 Engine runs as the unprivileged user `engine` (uid 1000) and doesn't need any Linux capabilities. We recommend dropping them and blocking privilege escalation:
 
@@ -414,10 +397,10 @@ services:
 ------------
 
 <a name="using-volumes"></a>
-## Using Volumes [↑](#top)
+## Using Volumes
 
 <a name="the-appdata-folder"></a>
-#### The appdata folder [↑](#top)
+#### The appdata folder
 
 The application data directory (appdata) stores configuration files and temporary data created by Engine after starting up. This usually includes the keystore file and the `server.id` file that stores
 your server ID. If you are launching Engine as part of a stack/swarm, it's possible the container filesystem is already being preserved. But if not, you may want to consider mounting a **volume** to
@@ -443,7 +426,7 @@ services:
 ------------
 
 <a name="additional-extensions"></a>
-#### Additional extensions [↑](#top)
+#### Additional extensions
 
 The entrypoint script will automatically look for any `.zip` files in the `/opt/engine/custom-extensions` folder and unzip them into the extensions folder before Engine starts up.
 So to launch Engine with any additional extensions not included in the base application, do this:
@@ -512,8 +495,59 @@ Building for a platform other than your own needs QEMU emulation, e.g. `docker r
 
 ------------
 
+<a name="verifying"></a>
+# Verifying images
+
+Every image revision is signed with [cosign](https://docs.sigstore.dev/cosign/verifying/verify/) v3 keyless signing (Sigstore bundle format, verify with cosign v3) by this repository's publish workflow, and carries an SBOM and
+[SLSA provenance](https://docs.docker.com/build/metadata/attestations/slsa-provenance/) made by BuildKit. Signatures are recorded in the public [Sigstore transparency log](https://search.sigstore.dev/).
+
+```bash
+cosign verify docker.io/openintegrationengine/engine:4.6.0 \
+  --certificate-identity https://github.com/OpenIntegrationEngine/engine-docker/.github/workflows/publish.yaml@refs/heads/main \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+
+docker buildx imagetools inspect openintegrationengine/engine:4.6.0 --format '{{json .Provenance}}'
+docker buildx imagetools inspect openintegrationengine/engine:4.6.0 --format '{{json .SBOM}}'
+```
+
+The provenance records the engine-docker commit and workflow run, the upstream release tarball's URL and SHA-256 (checked during the build), and the base image digests. It doesn't show how the
+upstream tarball was built: its SHA-256 comes from the `sha256sums` file of the [upstream release](https://github.com/OpenIntegrationEngine/engine/releases). See Docker's
+[attestation](https://docs.docker.com/build/metadata/attestations/) and [SBOM](https://docs.docker.com/build/metadata/attestations/sbom/) docs and [`imagetools inspect`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/inspect/).
+
+To enforce the signature in Kubernetes, use the identity and issuer above with [Kyverno](https://kyverno.io/docs/policy-types/cluster-policy/verify-images/sigstore/):
+
+```yaml
+verifyImages:
+  - imageReferences: ["docker.io/openintegrationengine/engine*"]
+    type: SigstoreBundle
+    attestors:
+      - entries:
+          - keyless:
+              subject: https://github.com/OpenIntegrationEngine/engine-docker/.github/workflows/publish.yaml@refs/heads/main
+              issuer: https://token.actions.githubusercontent.com
+```
+
+or the Sigstore [policy-controller](https://docs.sigstore.dev/policy-controller/overview/) (not yet tested with bundle-format signatures):
+
+```yaml
+apiVersion: policy.sigstore.dev/v1beta1
+kind: ClusterImagePolicy
+metadata:
+  name: openintegrationengine
+spec:
+  images:
+    - glob: "index.docker.io/openintegrationengine/engine**"
+  authorities:
+    - keyless:
+        identities:
+          - issuer: https://token.actions.githubusercontent.com
+            subject: https://github.com/OpenIntegrationEngine/engine-docker/.github/workflows/publish.yaml@refs/heads/main
+```
+
+------------
+
 <a name="license"></a>
-# License [↑](#top)
+# License
 
 The Dockerfiles, entrypoint script, and any other files used to build these Docker images are Copyright © NextGen Healthcare and OpenIntegrationEngine contributors.
 They are licensed under the [Mozilla Public License 2.0](https://www.mozilla.org/en-US/MPL/2.0/).
