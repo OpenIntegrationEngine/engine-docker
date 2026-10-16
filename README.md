@@ -1,3 +1,10 @@
+[![CI](https://github.com/OpenIntegrationEngine/engine-docker/actions/workflows/ci.yaml/badge.svg)](https://github.com/OpenIntegrationEngine/engine-docker/actions/workflows/ci.yaml)
+[![Publish](https://github.com/OpenIntegrationEngine/engine-docker/actions/workflows/publish.yaml/badge.svg)](https://github.com/OpenIntegrationEngine/engine-docker/actions/workflows/publish.yaml)
+[![Latest image](https://img.shields.io/github/v/release/OpenIntegrationEngine/engine-docker?label=latest%20image)](https://github.com/OpenIntegrationEngine/engine-docker/releases/latest)
+[![Newest image](https://img.shields.io/github/v/release/OpenIntegrationEngine/engine-docker?include_prereleases&label=newest)](https://github.com/OpenIntegrationEngine/engine-docker/releases)
+[![Docker pulls](https://img.shields.io/docker/pulls/openintegrationengine/engine)](https://hub.docker.com/r/openintegrationengine/engine)
+[![Image size](https://img.shields.io/docker/image-size/openintegrationengine/engine/latest)](https://hub.docker.com/r/openintegrationengine/engine/tags)
+
 <a name="quick-reference"></a>
 # Quick Reference
 
@@ -15,7 +22,6 @@ Please do your best to include the following information in your issue:
 * The exact commit hash of the code you are using
 * The commands you executed to build or run the image
 * The output of the command you executed (Hint: add `--progress=plain` to your `docker` command to see the full output)
-* Use [Markdown](https://guides.github.com/features/mastering-markdown/) to format your issue text, ESPECIALLY if you are including code snippets or command output. This will make it easier for us to read and understand your issue.
 
 ------------
 
@@ -37,24 +43,32 @@ for building, deploying, and managing interfaces, along with powerful features f
 
 Every image is built for `linux/amd64` and `linux/arm64` with Java 21.
 
-| Variant | Base image | Tags, e.g. for 4.6.0 |
+| Variant | Base image | Tags, e.g. for 4.7.0 |
 |---|---|---|
-| JRE on Ubuntu 24.04 (default) | `eclipse-temurin:21-jre-noble` | `latest`, `4.6`, `4.6.0`, `4.6.0-jre21-noble`, `4.6.0-r1` |
-| JDK on Ubuntu 24.04 | `eclipse-temurin:21-jdk-noble` | `latest-jdk`, `4.6-jdk`, `4.6.0-jdk`, `4.6.0-jdk21-noble`, `4.6.0-jdk-r1` |
-| JRE on Alpine | `eclipse-temurin:21-jre-alpine` | `latest-alpine`, `4.6-alpine`, `4.6.0-alpine`, `4.6.0-jre21-alpine`, `4.6.0-alpine-r1` |
+| JRE on Ubuntu 24.04 (default) | `eclipse-temurin:21-jre-noble` | `latest`, `4.7`, `4.7.0`, `4.7.0-jre21-noble`, `4.7.0-r1` |
+| JDK on Ubuntu 24.04 | `eclipse-temurin:21-jdk-noble` | `latest-jdk`, `4.7-jdk`, `4.7.0-jdk`, `4.7.0-jdk21-noble`, `4.7.0-jdk-r1` |
+| JRE on Alpine | `eclipse-temurin:21-jre-alpine` | `latest-alpine`, `4.7-alpine`, `4.7.0-alpine`, `4.7.0-jre21-alpine`, `4.7.0-alpine-r1` |
 
 Use the default unless you need JDK tools such as `jcmd` for troubleshooting, or a smaller Alpine image.
 
 **Which tags move:**
-- `4.6.0-r1` (and `4.6.0-jre21-noble-r1`, ...) is one image revision and never changes. **Pin this, or the image digest, in production.**
-- `4.6.0` points to the newest promoted revision of 4.6.0. New revisions are built when the base image, Java or this repository changes, and are promoted after a test period.
-- `4.6` points to the newest promoted patch of 4.6; `latest` to the newest promoted stable version. There is no `4` tag.
-- `4.7.0-rc1` and `rc`, `rc-jdk`, `rc-alpine` are upstream release candidates, for testing only. They move as soon as they're published.
+- `4.7.0-r1` (and `4.7.0-jre21-noble-r1`, ...) is one image revision and never changes. **Pin this, or the image digest, in production.**
+- `4.7.0` is the newest promoted revision of 4.7.0. New revisions follow base image, Java and packaging updates.
+- `4.7` is the newest promoted patch of 4.7, and `latest` the newest stable version. There is no `4` tag.
+- `4.8.0-rc1`, `rc`, `rc-jdk` and `rc-alpine` are upstream release candidates, for testing only.
 
-`-rN` is an image revision; `-rcN` is an upstream release candidate. `4.7.0-rc1-r2` is the second image revision of 4.7.0-rc1.
+`-rN` is an image revision; `-rcN` is an upstream release candidate. `4.8.0-rc1-r2` is the second image revision of 4.8.0-rc1.
 
-The older tag names `-ubuntu`, `-ubuntu-jre`, `-ubuntu-jdk` and `-alpine-jre` (e.g. `latest-ubuntu`, `4.6.0-alpine-jre`) still move with their equivalents above. `latest-alpine-jdk` is no
+The older tag names `-ubuntu`, `-ubuntu-jre`, `-ubuntu-jdk` and `-alpine-jre` (e.g. `latest-ubuntu`, `4.7.0-alpine-jre`) still move with their equivalents above. `latest-alpine-jdk` is no
 longer updated, and the 4.5.2 tags are not rebuilt. How images are published and promoted is described in [docs/RELEASING.md](docs/RELEASING.md).
+
+#### How new images are released
+1. Within an hour of an upstream release, a **candidate** such as `4.8.0-r1` is built, tested, signed and listed as a [pre-release](https://github.com/OpenIntegrationEngine/engine-docker/releases).
+2. It soaks for 48 hours if it matches the last release candidate or is a rebuild (e.g. base image updates), otherwise 7 days. Release candidates (`4.8.0-rc1`) don't soak.
+3. It is **promoted**: `4.8.0`, `4.8`, `latest`, ... move to it.
+
+Please test candidates, and report problems with the [image candidate problem](https://github.com/OpenIntegrationEngine/engine-docker/issues/new?template=image-candidate-problem.yml)
+template; a maintainer can hold the promotion until it's fixed.
 
 #### Upgrading from the 4.5.2 images
 - Java 21 instead of Java 17.
@@ -77,6 +91,9 @@ the Administrator GUI or CLI:
 ```bash
 docker run -p 8443:8443 openintegrationengine/engine
 ```
+
+Log in as `admin`. Since 4.7.0 the first password is random and printed in the container's log ("Initial admin password is ..."); to choose it, set
+[`_MP_SERVER_INITIALADMINPASSWORD`](#other-mirth-properties-options) before the database is first created. In 4.6.0 it is `admin`.
 
 You can also use the `--name` option to give your container a unique name, and the `-d` option to detach the container and run it in the background:
 
@@ -443,6 +460,9 @@ As with the appdata example, you can also configure this volume as part of your 
 
 ## Known Limitations
 
+In 4.6.0 and 4.7.0, Web Service Listeners answer every SOAP request with HTTP 500, because of an [Engine bug on Java 21](https://github.com/OpenIntegrationEngine/engine/issues/509). Until a
+release has the fix, set `VMOPTIONS` to the line in [this workaround](https://github.com/OpenIntegrationEngine/engine/issues/509#issuecomment-6387478530).
+
 Currently, only the Debian flavored images support the newest authentication scheme in MySQL 8. All others (the Alpine based images) will need the following to force the MySQL database container to
 start using the old authentication scheme:
 
@@ -502,17 +522,17 @@ Every image revision is signed with [cosign](https://docs.sigstore.dev/cosign/ve
 [SLSA provenance](https://docs.docker.com/build/metadata/attestations/slsa-provenance/) made by BuildKit. Signatures are recorded in the public [Sigstore transparency log](https://search.sigstore.dev/).
 
 ```bash
-cosign verify docker.io/openintegrationengine/engine:4.6.0 \
+cosign verify docker.io/openintegrationengine/engine:4.7.0 \
   --certificate-identity https://github.com/OpenIntegrationEngine/engine-docker/.github/workflows/publish.yaml@refs/heads/main \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com
 
-docker buildx imagetools inspect openintegrationengine/engine:4.6.0 --format '{{json .Provenance}}'
-docker buildx imagetools inspect openintegrationengine/engine:4.6.0 --format '{{json .SBOM}}'
+docker buildx imagetools inspect openintegrationengine/engine:4.7.0 --format '{{json .Provenance}}'
+docker buildx imagetools inspect openintegrationengine/engine:4.7.0 --format '{{json .SBOM}}'
 ```
 
-The provenance records the engine-docker commit and workflow run, the upstream release tarball's URL and SHA-256 (checked during the build), and the base image digests. It doesn't show how the
-upstream tarball was built: its SHA-256 comes from the `sha256sums` file of the [upstream release](https://github.com/OpenIntegrationEngine/engine/releases). See Docker's
-[attestation](https://docs.docker.com/build/metadata/attestations/) and [SBOM](https://docs.docker.com/build/metadata/attestations/sbom/) docs and [`imagetools inspect`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/inspect/).
+The provenance records the engine-docker commit and workflow run, the upstream tarball's URL and SHA-256 (checked during the build), and the base image digests. It doesn't show how the
+upstream tarball was built; its SHA-256 comes from the upstream release's `sha256sums`. See Docker's [attestation](https://docs.docker.com/build/metadata/attestations/),
+[SBOM](https://docs.docker.com/build/metadata/attestations/sbom/) and [`imagetools inspect`](https://docs.docker.com/reference/cli/docker/buildx/imagetools/inspect/) docs.
 
 To enforce the signature in Kubernetes, use the identity and issuer above with [Kyverno](https://kyverno.io/docs/policy-types/cluster-policy/verify-images/sigstore/):
 
@@ -527,22 +547,7 @@ verifyImages:
               issuer: https://token.actions.githubusercontent.com
 ```
 
-or the Sigstore [policy-controller](https://docs.sigstore.dev/policy-controller/overview/) (not yet tested with bundle-format signatures):
-
-```yaml
-apiVersion: policy.sigstore.dev/v1beta1
-kind: ClusterImagePolicy
-metadata:
-  name: openintegrationengine
-spec:
-  images:
-    - glob: "index.docker.io/openintegrationengine/engine**"
-  authorities:
-    - keyless:
-        identities:
-          - issuer: https://token.actions.githubusercontent.com
-            subject: https://github.com/OpenIntegrationEngine/engine-docker/.github/workflows/publish.yaml@refs/heads/main
-```
+The Sigstore [policy-controller](https://docs.sigstore.dev/policy-controller/overview/) takes the same identity and issuer, but isn't tested with bundle-format signatures.
 
 ------------
 
