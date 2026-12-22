@@ -53,19 +53,17 @@ jobs:
           test/tags-test.sh
           test/promote-test.sh
 
-      # promote.yaml copies README.md to Docker Hub with relative links made
-      # absolute, and Docker Hub cuts the description off at 25,000 bytes.
-      - name: README fits on Docker Hub
-        shell: python3 {0}
+      # promote.yaml copies docs/DOCKERHUB.md to Docker Hub, which cuts the
+      # description off at 25,000 bytes and doesn't resolve relative links.
+      - name: Docker Hub description
         run: |
-          import re, sys
-          readme = open("README.md", encoding="utf-8").read()
-          base = "https://github.com/OpenIntegrationEngine/engine-docker/blob/main/"
-          completed = re.sub(r"\]\((?!https?:|mailto:)([^)]+)\)",
-                             lambda m: "](" + base + ("README.md" if m[1].startswith("#") else "") + m[1] + ")", readme)
-          size = len(completed.encode())
-          print(f"README.md on Docker Hub: {size} of 25000 bytes")
-          sys.exit(size > 25000)
+          size=$(wc -c < docs/DOCKERHUB.md)
+          echo "docs/DOCKERHUB.md: $size of 25000 bytes"
+          [ "$size" -le 25000 ]
+          if grep -nE '\]\((#|[^)h]|h[^)t])' docs/DOCKERHUB.md; then
+            echo "::error file=docs/DOCKERHUB.md::use absolute links"
+            exit 1
+          fi
 
   test:
     name: test (${{ matrix.variant }}, ${{ matrix.arch }})

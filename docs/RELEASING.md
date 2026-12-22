@@ -1,6 +1,6 @@
 # Releasing images
 
-How Open Integration Engine images are built, published and promoted. For maintainers. User-facing documentation is in the [README](../README.md).
+How Open Integration Engine images are built, published and promoted. For maintainers. User-facing documentation is in the [README](../README.md) and [Verifying images](VERIFYING.md). [DOCKERHUB.md](DOCKERHUB.md) is the Docker Hub page; keep its tags and examples in step with the README.
 
 ## Overview
 
@@ -82,7 +82,7 @@ All cron times are UTC. CI and publish builds pull Docker Hub images through Goo
 
 - **Triggers**: pull requests, pushes to `main` and `integration`, manual runs.
 - **Permissions**: `contents: read`. No secrets, so pull requests from forks are safe.
-- **Jobs**: lint (shellcheck, hadolint, actionlint, `tags-test.sh`, `promote-test.sh`, README size for Docker Hub), then a test job per variant on amd64 and arm64 runners: build, `test/smoke.sh` with Derby and PostgreSQL, `test/entrypoint-test.sh`, and a Trivy scan that reports without failing.
+- **Jobs**: lint (shellcheck, hadolint, actionlint, `tags-test.sh`, `promote-test.sh`, the size and links of `docs/DOCKERHUB.md`), then a test job per variant on amd64 and arm64 runners: build, `test/smoke.sh` with Derby and PostgreSQL, `test/entrypoint-test.sh`, and a Trivy scan that reports without failing.
 
 ### Watch ([`watch.yaml`](../.github/workflows/watch.yaml))
 
@@ -106,7 +106,7 @@ All cron times are UTC. CI and publish builds pull Docker Hub images through Goo
 
 - **Triggers**: daily at 06:23; manual runs; called by `publish.yaml`.
 - **Inputs**: `version`, `revision` (empty for the newest), `force` (ignore blockers; manual runs only).
-- **What it does**: runs [`deploy/promote.sh`](../deploy/promote.sh). The daily run finds candidates whose soak is over and that aren't blocked, and notes superseded and blocked candidates. For each revision to promote, it works out whether the version is the highest promoted version and the highest patch of its minor, points the mutable tags at the revision's existing index digest with `docker buildx imagetools create` (nothing is rebuilt or re-signed, and the result is checked against the signed digest), and marks the release as a full release. Only stable versions are marked as GitHub's "latest" release, which the README's "latest image" badge shows. When the latest stable version is promoted, it also copies `README.md` to the Docker Hub description.
+- **What it does**: runs [`deploy/promote.sh`](../deploy/promote.sh). The daily run finds candidates whose soak is over and that aren't blocked, and notes superseded and blocked candidates. For each revision to promote, it works out whether the version is the highest promoted version and the highest patch of its minor, points the mutable tags at the revision's existing index digest with `docker buildx imagetools create` (nothing is rebuilt or re-signed, and the result is checked against the signed digest), and marks the release as a full release. Only stable versions are marked as GitHub's "latest" release, which the README's "latest image" badge shows. When the latest stable version is promoted, it also copies `docs/DOCKERHUB.md` to the Docker Hub description.
 - **Permissions**: `contents: write` (release notes), `issues: write` (blocker comments), `packages: write` (GHCR).
 
 ### Variables and secrets

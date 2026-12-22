@@ -152,5 +152,4 @@ jobs:
           password: ${{ secrets.DOCKERHUB_TOKEN }}
           repository: ${{ steps.hub.outputs.repository }}
           short-description: Open Integration Engine, an open source fork of Mirth Connect
-          readme-filepath: README.md
-          enable-url-completion: true
+          readme-filepath: docs/DOCKERHUB.md
