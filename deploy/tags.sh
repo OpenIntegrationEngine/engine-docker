@@ -14,6 +14,9 @@
 #                        version, or for a pre-release the highest pre-release
 #   is_highest_in_minor  true for the highest promoted patch of its minor (stable only)
 #
+# The Java version in the long tags comes from docker-bake.hcl (BAKE_FILE overrides
+# the path, for tests).
+#
 # The tag scheme is described in README.md ("Supported tags") and
 # docs/RELEASING.md ("Tags"). test/tags-test.sh covers it.
 
@@ -35,7 +38,10 @@ prerelease=${BASH_REMATCH[3]}
 # Every variant has a short tag suffix and a long one naming the Java version and
 # OS; the default variant's short suffix is empty. Legacy suffixes keep the tags
 # of the original images moving.
-java=21
+bake=${BAKE_FILE:-$(dirname "$0")/docker-bake.hcl}
+java=$(sed -n "s/^ *\"${minor/./\\.}\" *= *\"\([0-9]*\)\"$/\1/p" "$bake")
+java=${java:-$(sed -n '/^variable "DEFAULT_JAVA"/,/^}/s/^ *default *= *"\([0-9]*\)"$/\1/p' "$bake")}
+[[ $java =~ ^[0-9]+$ ]] || { echo "$0: can't find the Java version for $minor in $bake" >&2; exit 1; }
 case $variant in
 	jre-noble) short="" legacy=(ubuntu ubuntu-jre) ;;
 	jdk-noble) short="-jdk" legacy=(ubuntu-jdk) ;;

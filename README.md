@@ -72,7 +72,6 @@ template; a maintainer can hold the promotion until it's fixed.
 
 #### Upgrading from the 4.5.2 images
 - Java 21 instead of Java 17.
-- `latest` is now the Ubuntu JRE image; it used to be Alpine. Use `latest-alpine` to stay on Alpine.
 - Engine runs as `engine`, uid 1000, so existing appdata volumes keep working. Only `appdata`, `conf`, `custom-extensions`, `extensions`, `logs` and `server-launcher-lib` under `/opt/engine` are
   writable.
 - The JVM options secret is `oieserver_vmoptions`; `mcserver_vmoptions` still works.

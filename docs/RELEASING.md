@@ -133,7 +133,16 @@ A push to the default branch that changes the image definition (`deploy/Dockerfi
 
 [`renovate.json`](../renovate.json) keeps the pinned digests current: the Temurin base images in `docker-bake.hcl`, the Alpine downloader in the Dockerfile, PostgreSQL in `test/compose.postgres.yaml`, the tool images in `ci.yaml`, and the actions (pinned by commit). Digest, pin and patch updates merge automatically once CI passes, and a merged base image update starts a rebuild. Minor updates open a PR for review. Major updates wait for approval on the Dependency Dashboard issue that Renovate keeps open. Renovate PRs are labelled `dependencies`, and Renovate opens security PRs for vulnerabilities it finds in the dependencies.
 
-A new Java major version is not proposed. The images use one set of base images for every OIE version, so moving to a new Java version, or a new Ubuntu or Alpine release, would also change the images of older supported versions when they are rebuilt. How to handle that is an open question.
+Renovate doesn't propose a new Java major version; see [below](#changing-the-java-version).
+
+### Changing the Java version
+
+`JAVA_VERSIONS` in [`docker-bake.hcl`](../deploy/docker-bake.hcl) sets the Java version of each OIE minor version, and rebuilds keep to it. To put 4.8 on Java 25, before its first release candidate:
+
+1. Add `"4.8" = "25"` to `JAVA_VERSIONS`.
+2. Add `25-jre-noble`, `25-jdk-noble` and `25-jre-alpine` to `BASE_IMAGES`, pinned by digest. Renovate keeps them current.
+
+4.6 and 4.7 stay on Java 21, and the long tags follow: `4.8.0-jre25-noble`, `4.7.0-jre21-noble`. Don't change the Java version of a minor that is already released. Every version still shares one Ubuntu and one Alpine release per Java version.
 
 ## Runbooks
 

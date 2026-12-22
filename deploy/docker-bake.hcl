@@ -21,16 +21,33 @@ variable "OIE_RELEASE_SHA256" {
   default = "ab08558873dc6be1e474afaacc46efe94d29c945cd3381c10d0ae548ecb429de"
 }
 
-variable "JRE_NOBLE_IMAGE" {
-  default = "eclipse-temurin:21.0.13.1_2-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7"
+# Java version of each OIE minor version. A minor keeps its Java version for life,
+# so base image updates never move a released version to a new Java. Add a line
+# for each new minor; one without a line gets DEFAULT_JAVA. tags.sh reads this
+# too, so keep one entry per line.
+variable "DEFAULT_JAVA" {
+  default = "21"
 }
 
-variable "JDK_NOBLE_IMAGE" {
-  default = "eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630"
+variable "JAVA_VERSIONS" {
+  default = {
+    "4.6" = "21"
+    "4.7" = "21"
+  }
 }
 
-variable "JRE_ALPINE_IMAGE" {
-  default = "eclipse-temurin:21.0.13.1_2-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70"
+# Base images, by Java version and variant.
+variable "BASE_IMAGES" {
+  default = {
+    "21-jre-noble"  = "eclipse-temurin:21.0.13.1_2-jre-noble@sha256:24993b031606539deb2743c4623a63285995177fcabbf8f99378a241dddab5f7"
+    "21-jdk-noble"  = "eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630"
+    "21-jre-alpine" = "eclipse-temurin:21.0.13.1_2-jre-alpine@sha256:5d7689f47d670aca766b9503a70bccc2d73b4eb9221ae8f714ae958313c4ce70"
+  }
+}
+
+function "base_image" {
+  params = [variant]
+  result = BASE_IMAGES["${lookup(JAVA_VERSIONS, join(".", slice(split(".", OIE_VERSION), 0, 2)), DEFAULT_JAVA)}-${variant}"]
 }
 
 # Image revision (the N in -rN); empty for local builds.
@@ -65,7 +82,7 @@ target "_common" {
 target "jre-noble" {
   inherits = ["_common"]
   args = {
-    BASE_IMAGE = JRE_NOBLE_IMAGE
+    BASE_IMAGE = base_image("jre-noble")
     DISTRO     = "noble"
   }
   tags = ["oie-engine:local-jre-noble"]
@@ -74,7 +91,7 @@ target "jre-noble" {
 target "jdk-noble" {
   inherits = ["_common"]
   args = {
-    BASE_IMAGE = JDK_NOBLE_IMAGE
+    BASE_IMAGE = base_image("jdk-noble")
     DISTRO     = "noble"
   }
   tags = ["oie-engine:local-jdk-noble"]
@@ -83,7 +100,7 @@ target "jdk-noble" {
 target "jre-alpine" {
   inherits = ["_common"]
   args = {
-    BASE_IMAGE = JRE_ALPINE_IMAGE
+    BASE_IMAGE = base_image("jre-alpine")
     DISTRO     = "alpine"
   }
   tags = ["oie-engine:local-jre-alpine"]
