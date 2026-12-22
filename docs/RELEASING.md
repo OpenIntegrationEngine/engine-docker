@@ -220,5 +220,6 @@ An organization admin:
 1. Sets `IMAGE_REPOS="docker.io/openintegrationengine/engine ghcr.io/openintegrationengine/engine"`, `DOCKERHUB_USERNAME` and `MIN_VERSION=4.6.0`. The soak variables can stay unset.
 2. Adds `DOCKERHUB_TOKEN` as an organization access token, ideally in a `release` environment limited to `main`.
 3. Creates the `release-blocker` label, installs the Renovate app, turns on "Allow auto-merge", and protects `main` with the CI jobs (`lint` and the six `test (...)` jobs) as required checks. GitHub only offers auto-merge on a protected branch; without it Renovate merges on its next run, hours later.
+   `main` also requires two approvals on every pull request, which would hold Renovate's updates too. For updates to go out automatically, the branch rules need an exception for Renovate; without one, each base image update waits for two maintainers.
 4. Runs `gh workflow run publish.yaml -f version=4.7.0 -f promote_now=true`, then the same for 4.6.0. `latest` stays on 4.7.0.
 5. Makes the GHCR package public.
